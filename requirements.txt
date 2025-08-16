@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+celery
+redis
+moviepy==1.0.3
+python-telegram-bot
+selenium
+pillow
+weasyprint
+httpx
+pytest
+pytest-mock
+python-dotenv
+jinja2
