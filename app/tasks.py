@@ -40,14 +40,101 @@ def process_video_task(request_data):
             templates_dir = os.path.join(os.path.dirname(__file__), "../templates")
             templates = [f for f in os.listdir(templates_dir) if f.endswith(".html")]
             template_name = random.choice(templates)
-        context = {
-            "headline": request_data["headline"],
-            "product_info": product_info
+        import hashlib, time, json
+        job_id = request_data.get('job_id') or f"job_{int(time.time()*1000)}"
+        template_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '../templates', template_name))
+        with open(template_path, 'rb') as f:
+            template_hash = hashlib.md5(f.read()).hexdigest()
+        logger.info(f"[Celery] JOB_ID={job_id} TEMPLATE_MODE={TEMPLATE_MODE} template_name_request={fixed_template} template_selecionado={template_name} template_path={template_path} template_hash={template_hash}")
+        # Mapeamento de formatação de headline por template
+        template_map = {
+            "headline_banner_template.html": lambda text: text,
+            "headline_template.html": lambda text: text,
+            "headline_text_border_radius_template.html": None,  # custom
+            "headline_text_box_template.html": None,  # custom
+            "headline_text_destaque.html": None,  # custom
+            "template1.html": lambda text: text,
         }
-        image_path = os.path.join("/tmp", "headline.png")
-        logger.info(f"[Celery] Renderizando template '{template_name}' para imagem: {image_path}")
+        template_func = template_map.get(template_name)
+        headline = request_data["headline"]
+        # Funções customizadas (aproveitando lógica do BannerService)
+        def escolher_palavra_destaque(texto):
+            IGNORAR = {"a", "as", "o", "os", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas", "por", "para", "e", "que", "com", "sem", "um", "uma", "uns", "umas", "são", "se", "foi", "é", "ao"}
+            palavras = texto.strip().split()
+            palavras_validas = [p for p in palavras if p.lower() not in IGNORAR and len(p) > 3]
+            if not palavras_validas:
+                return palavras[len(palavras) // 2]
+            return max(palavras_validas, key=len)
+        def headline_text_border_radius(text):
+            from textwrap import wrap
+            num_blocos = 3 if len(text.split()) > 5 else 2
+            blocos = wrap(text, width=len(text) // num_blocos + 2)
+            blocos_html = "\n".join([f'<div class="headline-block">{bloco}</div>' for bloco in blocos])
+            return blocos_html
+        def headline_text_box_template(text):
+            from textwrap import wrap
+            highlight_word = escolher_palavra_destaque(text)
+            palavras = text.strip().split()
+            blocos = []
+            linha = []
+            for palavra in palavras:
+                linha.append(palavra)
+                if len(linha) >= 3:
+                    blocos.append(" ".join(linha))
+                    linha = []
+            if linha:
+                blocos.append(" ".join(linha))
+            blocos_html = ""
+            for bloco in blocos:
+                if highlight_word.lower() in bloco.lower():
+                    palavra_formatada = f'<span class="highlight">{highlight_word}</span>'
+                    bloco_formatado = bloco.replace(highlight_word, palavra_formatada)
+                    blocos_html += f'<div class="quote-line">{bloco_formatado}</div>\n'
+                else:
+                    blocos_html += f'<div class="quote-line">{bloco}</div>\n'
+            return blocos_html
+        def headline_text_destaque(text):
+            highlight_word = escolher_palavra_destaque(text)
+            highlight_html = f'<span class="highlight">{highlight_word}</span>'
+            text_highlighted = text.replace(highlight_word, highlight_html)
+            blocos_html = f'<div class="headline-block">{text_highlighted}</div>'
+            return blocos_html
+        # Aplica formatação conforme template
+        if template_name == "headline_text_border_radius_template.html":
+            headline_fmt = headline_text_border_radius(headline)
+        elif template_name == "headline_text_box_template.html":
+            headline_fmt = headline_text_box_template(headline)
+        elif template_name == "headline_text_destaque.html":
+            headline_fmt = headline_text_destaque(headline)
+        else:
+            headline_fmt = headline
+        # Monta contexto para renderização
+        if template_name == "template1.html":
+            context = {"headline": headline_fmt, "product_info": product_info}
+        else:
+            context = {"headline": headline_fmt}
+        image_path = os.path.join("/tmp", f"headline_{job_id}_{template_name.replace('.html','')}.png")
+        logger.info(f"[Celery] JOB_ID={job_id} Renderizando template '{template_name}' para imagem: {image_path}")
         render_template_to_image(template_name, context, image_path)
-        logger.info("[Celery] Imagem renderizada: %s", image_path)
+        logger.info(f"[Celery] JOB_ID={job_id} Imagem renderizada: {image_path}. Confira o arquivo para inspeção visual.")
+        # Manifest por job
+        manifest = {
+            "job_id": job_id,
+            "template_name_request": fixed_template,
+            "template_name_used": template_name,
+            "template_path": template_path,
+            "template_hash": template_hash,
+            "image_path": image_path,
+            "context": context,
+            "timestamp": time.time()
+        }
+        manifest_path = os.path.join("/tmp", f"manifest_{job_id}.json")
+        try:
+            with open(manifest_path, 'w') as mf:
+                json.dump(manifest, mf, indent=2, ensure_ascii=False)
+            logger.info(f"[Celery] JOB_ID={job_id} Manifest gravado com sucesso: {manifest_path}")
+        except Exception as e:
+            logger.error(f"[Celery] JOB_ID={job_id} Erro ao gravar manifest: {manifest_path} - {e}")
         # 3. Sobrepor imagem ao vídeo
         from app.video_edit import overlay_image_on_video
         final_video_path = os.path.join("/tmp", "final_video.mp4")
