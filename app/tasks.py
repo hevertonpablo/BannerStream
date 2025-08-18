@@ -19,7 +19,8 @@ def process_video_task(request_data):
     import os
     try:
         logger.info("[Celery] Iniciando processamento da task: %s", request_data)
-        video_url = request_data["video_url"]
+        product_info = request_data["product_info"]
+        video_url = product_info["video_url"]
         output_path = os.path.join("/tmp", os.path.basename(video_url))
         logger.info("[Celery] Baixando vídeo de %s para %s", video_url, output_path)
         download_video(video_url, output_path)
@@ -29,7 +30,7 @@ def process_video_task(request_data):
         template_name = "template1.html"
         context = {
             "headline": request_data["headline"],
-            "product_info": request_data["product_info"]
+            "product_info": product_info
         }
         image_path = os.path.join("/tmp", "headline.png")
         logger.info("[Celery] Renderizando template para imagem: %s", image_path)
@@ -43,10 +44,11 @@ def process_video_task(request_data):
         overlay_image_on_video(output_path, image_path, final_video_path, duration=HEADLINE_DURATION)
         logger.info("[Celery] Vídeo final gerado: %s", final_video_path)
         # 4. Enviar vídeo ao Telegram
-        from app.telegram_send import send_video_to_telegram
+        from app.telegram_send import send_video_to_telegram, build_markdown_caption
         bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
         chat_id = request_data["telegram_chat_id"]
-        caption = request_data["headline"]
+        description = request_data.get("description", "")
+        caption = build_markdown_caption(product_info, request_data["headline"], description)
         if bot_token:
             logger.info("[Celery] Enviando vídeo ao Telegram: chat_id=%s", chat_id)
             telegram_result = send_video_to_telegram(bot_token, chat_id, final_video_path, caption)
@@ -59,6 +61,3 @@ def process_video_task(request_data):
     except Exception as e:
         logger.exception("[Celery] Erro durante processamento da task: %s", e)
         return {"error": str(e)}
-    # 3. Sobrepor imagem ao vídeo (próxima etapa)
-    # 4. Enviar vídeo ao Telegram (próxima etapa)
-    return f"Vídeo baixado em {output_path}, imagem gerada em {image_path}"
