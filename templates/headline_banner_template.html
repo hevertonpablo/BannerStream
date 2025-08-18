@@ -1,0 +1,60 @@
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        font-family: Arial, sans-serif;
+        background-color: transparent;
+        color: #333;
+        line-height: 1.6;
+    }
+
+    .container {
+        width: 80%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0 auto;
+        text-align: center;
+    }
+    .headline {
+        font-size: 40px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 30px rgba(0, 0, 0, 1);
+    }
+    .headline span {
+        /* color: #007BFF; */
+        color: #ffffff;
+    }
+    .slogan {
+        background: #ffde00;
+        border-radius: 50px;
+        padding: 5px;
+        text-align: center;
+        display: inline-block;
+        padding-left: 20px;
+        padding-right: 20px;
+
+        
+    }
+    .slogan span {
+        font-size: 25px;
+        color: #7b00c6;
+        font-weight: bold;
+    }
+</style>
+<div class="container">
+    <div>
+        <div class="headline">
+            <span> {{ headline }}</span>
+        </div>
+        <div class="slogan">
+            <span>Dê o play nas melhores ofertas</span>
+        </div>
+    </div>
+</div>

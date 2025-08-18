@@ -1,0 +1,62 @@
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        width: 100vw;
+        height: 100vh;
+        background-color: transparent;
+        font-family: 'Segoe Script', cursive;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        position: relative;
+        width: 90%;
+        max-width: 600px;
+        text-align: center;
+        padding: 20px;
+    }
+
+    .border-line {
+        position: absolute;
+        top: 10%;
+        bottom: 10%;
+        width: 4px;
+        background-color: #ffc800;
+    }
+
+    .border-line.left {
+        left: 0;
+    }
+
+    .border-line.right {
+        right: 0;
+    }
+
+    .quote-line {
+        font-size: 32px;
+        color: white;
+        margin-bottom: 10px;
+        line-height: 1.4;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .highlight {
+        font-weight: bold;
+        color: #ffc800;
+        font-size: 36px;
+        font-family: Arial, sans-serif;
+    }
+</style>
+
+<div class="container">
+    <div class="border-line left"></div>
+    <div class="border-line right"></div>
+    {{ headline }}
+</div>

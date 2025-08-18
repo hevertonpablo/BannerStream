@@ -1,0 +1,47 @@
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        width: 100vw;
+        height: 100vh;
+        background-color: #00000049;
+        font-family: 'Poppins', sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        text-align: center;
+        width: 90%;
+        max-width: 700px;
+        padding: 20px;
+    }
+
+    .headline-block {
+        font-size: 45px;
+        font-weight: 600;
+        color: #ffffff;
+        padding: 14px 24px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .highlight {
+        color: #ffde00;
+        font-weight: 700;
+        text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+    }
+</style>
+
+<div class="container">
+    <div class="headline-block">
+        {{ headline }}
+    </div>
+</div>

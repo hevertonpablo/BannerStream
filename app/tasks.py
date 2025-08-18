@@ -27,13 +27,25 @@ def process_video_task(request_data):
         logger.info("[Celery] Vídeo baixado com sucesso: %s", output_path)
         # 2. Renderizar template HTML -> imagem transparente
         from app.render import render_template_to_image
-        template_name = "template1.html"
+        from config.settings import TEMPLATE_MODE
+        import random
+        # Permite definir template fixo via request, senão usa config
+        fixed_template = request_data.get("template_name")
+        if TEMPLATE_MODE == "fixed" and fixed_template:
+            template_name = fixed_template
+        elif TEMPLATE_MODE == "fixed":
+            template_name = "template1.html"  # default fixo
+        else:
+            # Seleção aleatória
+            templates_dir = os.path.join(os.path.dirname(__file__), "../templates")
+            templates = [f for f in os.listdir(templates_dir) if f.endswith(".html")]
+            template_name = random.choice(templates)
         context = {
             "headline": request_data["headline"],
             "product_info": product_info
         }
         image_path = os.path.join("/tmp", "headline.png")
-        logger.info("[Celery] Renderizando template para imagem: %s", image_path)
+        logger.info(f"[Celery] Renderizando template '{template_name}' para imagem: {image_path}")
         render_template_to_image(template_name, context, image_path)
         logger.info("[Celery] Imagem renderizada: %s", image_path)
         # 3. Sobrepor imagem ao vídeo
